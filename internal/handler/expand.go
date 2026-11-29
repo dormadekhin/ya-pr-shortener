@@ -5,7 +5,7 @@ import (
 )
 
 func (h *Handler) Expand(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := r.PathValue(ExpandPathParam)
 	url, ok := h.sh.GetURL(id)
 	if !ok {
 		http.NotFound(w, r)

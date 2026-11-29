@@ -4,19 +4,12 @@ import (
 	"errors"
 	"io"
 	"log"
-	"mime"
 	"net/http"
 	"shortener/internal/service"
 	"strings"
 )
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || contentType != "text/plain" {
-		http.Error(w, "Only text/plain requests are allowed!", http.StatusBadRequest)
-		return
-	}
-
 	bodyBytes, err := io.ReadAll(r.Body)
 	if err != nil {
 		http.Error(w, "Error read body", http.StatusBadRequest)

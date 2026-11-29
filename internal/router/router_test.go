@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"shortener/internal/handler"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,7 +19,7 @@ func (f *fakeRouterHandler) Create(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (f *fakeRouterHandler) Expand(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := r.PathValue(handler.ExpandPathParam)
 	w.Write([]byte("Expand " + id))
 }
 
@@ -27,67 +28,105 @@ func (f *fakeRouterHandler) Fallback(w http.ResponseWriter, _ *http.Request) {
 }
 
 func TestNewRouter(t *testing.T) {
-	tests := []struct {
-		name    string
+	type send struct {
 		method  string
 		request string
-		want    string
+		headers map[string]string
+	}
+	tests := []struct {
+		name string
+		send send
+		want string
 	}{
 		{
-			name:    "POST root to Create",
-			method:  http.MethodPost,
-			request: "/",
-			want:    "Create",
+			name: "POST root to Create text/plain",
+			send: send{
+				method:  http.MethodPost,
+				request: "/",
+				headers: map[string]string{
+					"Content-Type": "text/plain",
+				},
+			},
+			want: "Create",
 		},
 		{
-			name:    "GET root to Fallback",
-			method:  http.MethodGet,
-			request: "/",
-			want:    "Fallback",
+			name: "POST root to middleware application/json",
+			send: send{
+				method:  http.MethodPost,
+				request: "/",
+				headers: map[string]string{
+					"Content-Type": "application/json",
+				},
+			},
+			want: "Only text/plain requests are allowed!\n",
 		},
 		{
-			name:    "GET id to Expand",
-			method:  http.MethodGet,
-			request: "/Vhgt",
-			want:    "Expand Vhgt",
+			name: "GET root to Fallback",
+			send: send{
+				method:  http.MethodGet,
+				request: "/",
+			},
+			want: "Fallback",
 		},
 		{
-			name:    "POST id to Fallback",
-			method:  http.MethodPost,
-			request: "/Vhgt",
-			want:    "Fallback",
+			name: "GET id to Expand",
+			send: send{
+				method:  http.MethodGet,
+				request: "/Vhgt",
+			},
+			want: "Expand Vhgt",
 		},
 		{
-			name:    "GET nested path to Fallback",
-			method:  http.MethodGet,
-			request: "/a/b",
-			want:    "Fallback",
+			name: "POST id to Fallback",
+			send: send{
+				method:  http.MethodPost,
+				request: "/Vhgt",
+			},
+			want: "Fallback",
 		},
 		{
-			name:    "POST nested path to Fallback",
-			method:  http.MethodPost,
-			request: "/a/b",
-			want:    "Fallback",
+			name: "GET nested path to Fallback",
+			send: send{
+				method:  http.MethodGet,
+				request: "/a/b",
+			},
+			want: "Fallback",
 		},
 		{
-			name:    "DELETE nested path to Fallback",
-			method:  http.MethodDelete,
-			request: "/a/b",
-			want:    "Fallback",
+			name: "POST nested path to Fallback",
+			send: send{
+				method:  http.MethodPost,
+				request: "/a/b",
+			},
+			want: "Fallback",
 		},
 		{
-			name:    "DELETE root to Fallback",
-			method:  http.MethodDelete,
-			request: "/",
-			want:    "Fallback",
+			name: "DELETE nested path to Fallback",
+			send: send{
+				method:  http.MethodDelete,
+				request: "/a/b",
+			},
+			want: "Fallback",
+		},
+		{
+			name: "DELETE root to Fallback",
+			send: send{
+				method:  http.MethodDelete,
+				request: "/",
+			},
+			want: "Fallback",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mux := NewRouter(&fakeRouterHandler{})
-			request := httptest.NewRequest(tt.method, tt.request, nil)
+			router := NewRouter(&fakeRouterHandler{})
+			router.MountHandlers()
+			request := httptest.NewRequest(tt.send.method, tt.send.request, nil)
+			for k, v := range tt.send.headers {
+				request.Header.Set(k, v)
+			}
 			w := httptest.NewRecorder()
-			mux.ServeHTTP(w, request)
+			router.Router.ServeHTTP(w, request)
 			result := w.Result()
 			defer func() {
 				err := result.Body.Close()

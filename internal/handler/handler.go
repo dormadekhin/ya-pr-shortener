@@ -2,6 +2,8 @@ package handler
 
 import "fmt"
 
+const ExpandPathParam = "id"
+
 type Shortener interface {
 	Shorten(string) (string, error)
 	GetURL(string) (string, bool)

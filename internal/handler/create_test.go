@@ -48,7 +48,6 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	type send struct {
-		headers map[string]string
 		request string
 		body    io.Reader
 	}
@@ -67,31 +66,12 @@ func TestHandler_Create(t *testing.T) {
 			},
 			send: send{
 				request: "/",
-				headers: map[string]string{
-					"Content-Type": "text/plain",
-				},
-				body: strings.NewReader("https://practicum.yandex.ru"),
+				body:    strings.NewReader("https://practicum.yandex.ru"),
 			},
 			want: want{
 				contentType: "text/plain",
 				statusCode:  http.StatusCreated,
 				result:      "http://localhost:8080/Vhbd1sr",
-			},
-		},
-		{
-			name:   "negative content type",
-			fields: fields{},
-			send: send{
-				request: "/",
-				headers: map[string]string{
-					"Content-Type": "application/json",
-				},
-				body: strings.NewReader("https://practicum.yandex.ru"),
-			},
-			want: want{
-				contentType: "text/plain",
-				statusCode:  http.StatusBadRequest,
-				result:      "Only text/plain requests are allowed!\n",
 			},
 		},
 		{
@@ -101,10 +81,7 @@ func TestHandler_Create(t *testing.T) {
 			},
 			send: send{
 				request: "/",
-				headers: map[string]string{
-					"Content-Type": "text/plain",
-				},
-				body: strings.NewReader("practicumyandex-ru"),
+				body:    strings.NewReader("practicumyandex-ru"),
 			},
 			want: want{
 				contentType: "text/plain",
@@ -119,10 +96,7 @@ func TestHandler_Create(t *testing.T) {
 			},
 			send: send{
 				request: "/",
-				headers: map[string]string{
-					"Content-Type": "text/plain",
-				},
-				body: strings.NewReader("https://practicum.yandex.ru"),
+				body:    strings.NewReader("https://practicum.yandex.ru"),
 			},
 			want: want{
 				contentType: "text/plain",
@@ -135,10 +109,7 @@ func TestHandler_Create(t *testing.T) {
 			fields: fields{},
 			send: send{
 				request: "/",
-				headers: map[string]string{
-					"Content-Type": "text/plain",
-				},
-				body: &bodyFake{},
+				body:    &bodyFake{},
 			},
 			want: want{
 				contentType: "text/plain",
@@ -151,9 +122,6 @@ func TestHandler_Create(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			handler := NewHandler(&fakeCreateShortener{code: tt.fields.code, err: tt.fields.err}, host)
 			request := httptest.NewRequest(http.MethodPost, tt.send.request, tt.send.body)
-			for k, v := range tt.send.headers {
-				request.Header.Set(k, v)
-			}
 			w := httptest.NewRecorder()
 			handler.Create(w, request)
 			result := w.Result()

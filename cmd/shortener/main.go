@@ -16,7 +16,9 @@ func main() {
 	store := repository.NewStore()
 	shortener := service.NewShortener(store)
 	routerHandler := handler.NewHandler(shortener, baseURL)
-	err := http.ListenAndServe(port, router.NewRouter(routerHandler))
+	r := router.NewRouter(routerHandler)
+	r.MountHandlers()
+	err := http.ListenAndServe(port, r.Router)
 	if err != nil {
 		log.Fatalf("server error: %v", err)
 	}
