@@ -1,9 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
+	"shortener/internal/config"
 	"shortener/internal/handler"
 	"shortener/internal/repository"
 	"shortener/internal/router"
@@ -11,14 +11,14 @@ import (
 )
 
 func main() {
-	port := ":8080"
-	baseURL := fmt.Sprintf("http://localhost%s", port)
+	conf := config.Conf{}
+	conf.Init()
 	store := repository.NewStore()
 	shortener := service.NewShortener(store)
-	routerHandler := handler.NewHandler(shortener, baseURL)
+	routerHandler := handler.NewHandler(shortener, conf.ShortenerURL)
 	r := router.NewRouter(routerHandler)
 	r.MountHandlers()
-	err := http.ListenAndServe(port, r.Router)
+	err := http.ListenAndServe(conf.ServerAddress, r.Router)
 	if err != nil {
 		log.Fatalf("server error: %v", err)
 	}

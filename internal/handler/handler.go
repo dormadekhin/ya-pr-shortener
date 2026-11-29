@@ -1,6 +1,9 @@
 package handler
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 const ExpandPathParam = "id"
 
@@ -17,7 +20,7 @@ type Handler struct {
 func NewHandler(shortener Shortener, baseURL string) *Handler {
 	return &Handler{
 		sh:      shortener,
-		baseURL: baseURL,
+		baseURL: strings.TrimRight(baseURL, "/"),
 	}
 }
 

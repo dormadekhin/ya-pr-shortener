@@ -71,7 +71,7 @@ func TestHandler_Create(t *testing.T) {
 			want: want{
 				contentType: "text/plain",
 				statusCode:  http.StatusCreated,
-				result:      "http://localhost:8080/Vhbd1sr",
+				result:      host + "/Vhbd1sr",
 			},
 		},
 		{
