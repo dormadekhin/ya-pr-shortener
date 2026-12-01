@@ -117,6 +117,19 @@ func TestHandler_Create(t *testing.T) {
 				result:      "Error read body\n",
 			},
 		},
+		{
+			name:   "large body size error",
+			fields: fields{},
+			send: send{
+				request: "/",
+				body:    strings.NewReader("https://practicum.yandex.ru/" + strings.Repeat("l", maxCreateBodySize)),
+			},
+			want: want{
+				contentType: "text/plain",
+				statusCode:  http.StatusBadRequest,
+				result:      "Error read body\n",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

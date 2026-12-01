@@ -63,7 +63,7 @@ func TestHandler_Expand(t *testing.T) {
 			},
 			code: "Vhbd2sr",
 			want: want{
-				statusCode: http.StatusNotFound,
+				statusCode: http.StatusBadRequest,
 				headers: map[string]string{
 					"Location": "",
 				},

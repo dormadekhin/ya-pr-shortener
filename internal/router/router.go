@@ -14,20 +14,20 @@ type Handler interface {
 	Fallback(http.ResponseWriter, *http.Request)
 }
 
-type MyRouter struct {
-	Router  *chi.Mux
+type Dispatcher struct {
+	Mux     *chi.Mux
 	handler Handler
 }
 
-func NewRouter(h Handler) *MyRouter {
-	s := &MyRouter{handler: h}
-	s.Router = chi.NewRouter()
-	return s
+func NewDispatcher(h Handler) *Dispatcher {
+	d := &Dispatcher{handler: h}
+	d.Mux = chi.NewRouter()
+	return d
 }
 
-func (s *MyRouter) MountHandlers() {
-	s.Router.With(allowContentType("text/plain")).Post("/", s.handler.Create)
-	s.Router.Get(fmt.Sprintf("/{%s}", handler.ExpandPathParam), s.handler.Expand)
-	s.Router.MethodNotAllowed(s.handler.Fallback)
-	s.Router.NotFound(s.handler.Fallback)
+func (d *Dispatcher) MountHandlers() {
+	d.Mux.With(allowContentType("text/plain")).Post("/", d.handler.Create)
+	d.Mux.Get(fmt.Sprintf("/{%s}", handler.ExpandPathParam), d.handler.Expand)
+	d.Mux.MethodNotAllowed(d.handler.Fallback)
+	d.Mux.NotFound(d.handler.Fallback)
 }

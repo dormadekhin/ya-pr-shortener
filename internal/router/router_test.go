@@ -27,7 +27,7 @@ func (f *fakeRouterHandler) Fallback(w http.ResponseWriter, _ *http.Request) {
 	w.Write([]byte("Fallback"))
 }
 
-func TestNewRouter(t *testing.T) {
+func TestRouter(t *testing.T) {
 	type send struct {
 		method  string
 		request string
@@ -119,14 +119,14 @@ func TestNewRouter(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := NewRouter(&fakeRouterHandler{})
-			router.MountHandlers()
+			d := NewDispatcher(&fakeRouterHandler{})
+			d.MountHandlers()
 			request := httptest.NewRequest(tt.send.method, tt.send.request, nil)
 			for k, v := range tt.send.headers {
 				request.Header.Set(k, v)
 			}
 			w := httptest.NewRecorder()
-			router.Router.ServeHTTP(w, request)
+			d.Mux.ServeHTTP(w, request)
 			result := w.Result()
 			defer func() {
 				err := result.Body.Close()
