@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"shortener/internal/handler"
+	"shortener/internal/model"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,6 +28,12 @@ func (f *fakeRouterHandler) Fallback(w http.ResponseWriter, _ *http.Request) {
 	w.Write([]byte("Fallback"))
 }
 
+type fakeLogger struct {
+}
+
+func (f *fakeLogger) Log(_ model.RequestLog) {
+}
+
 func TestRouter(t *testing.T) {
 	type send struct {
 		method  string
@@ -37,6 +44,7 @@ func TestRouter(t *testing.T) {
 		name string
 		send send
 		want string
+		code int
 	}{
 		{
 			name: "POST root to Create text/plain",
@@ -48,6 +56,7 @@ func TestRouter(t *testing.T) {
 				},
 			},
 			want: "Create",
+			code: http.StatusCreated,
 		},
 		{
 			name: "POST root to middleware application/json",
@@ -59,6 +68,7 @@ func TestRouter(t *testing.T) {
 				},
 			},
 			want: "Only text/plain requests are allowed!\n",
+			code: http.StatusBadRequest,
 		},
 		{
 			name: "GET root to Fallback",
@@ -120,7 +130,7 @@ func TestRouter(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := NewDispatcher(&fakeRouterHandler{})
-			d.MountHandlers()
+			d.MountHandlers(&fakeLogger{})
 			request := httptest.NewRequest(tt.send.method, tt.send.request, nil)
 			for k, v := range tt.send.headers {
 				request.Header.Set(k, v)
