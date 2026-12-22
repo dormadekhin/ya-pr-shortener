@@ -100,7 +100,7 @@ func TestHandler_Create(t *testing.T) {
 			},
 			want: want{
 				contentType: "text/plain",
-				statusCode:  http.StatusInternalServerError,
+				statusCode:  http.StatusBadRequest,
 				result:      "internal error\n",
 			},
 		},

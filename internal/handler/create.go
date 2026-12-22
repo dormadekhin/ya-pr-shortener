@@ -26,7 +26,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		log.Printf("error shortening url: %v", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, "internal error", http.StatusBadRequest)
 		return
 	}
 	w.Header().Set("content-type", "text/plain")
