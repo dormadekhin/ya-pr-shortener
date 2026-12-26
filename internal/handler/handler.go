@@ -6,7 +6,6 @@ import (
 )
 
 const ExpandPathParam = "id"
-const maxCreateBodySize = 8192
 
 type Shortener interface {
 	Shorten(string) (string, error)

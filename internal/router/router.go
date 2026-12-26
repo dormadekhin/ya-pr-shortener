@@ -9,6 +9,8 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const maxCreateBodySize = 8192
+
 type Handler interface {
 	Create(http.ResponseWriter, *http.Request)
 	Expand(http.ResponseWriter, *http.Request)
@@ -32,8 +34,15 @@ func NewDispatcher(h Handler) *Dispatcher {
 
 func (d *Dispatcher) MountHandlers(logger Logger) {
 	d.Mux.Use(withLogging(logger))
-	d.Mux.With(allowContentType("text/plain")).Post("/", d.handler.Create)
+
+	d.Mux.
+		With(allowContentType("text/plain")).
+		With(limitBodySize(maxCreateBodySize)).
+		Post("/", d.handler.Create)
+
 	d.Mux.Get(fmt.Sprintf("/{%s}", handler.ExpandPathParam), d.handler.Expand)
+
 	d.Mux.MethodNotAllowed(d.handler.Fallback)
+
 	d.Mux.NotFound(d.handler.Fallback)
 }
