@@ -12,7 +12,7 @@ import (
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	bodyBytes, err := io.ReadAll(r.Body)
 	if err != nil {
-		http.Error(w, "Error read body", http.StatusBadRequest)
+		http.Error(w, errReadBody.Error(), http.StatusBadRequest)
 		return
 	}
 	defer r.Body.Close()
@@ -21,7 +21,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	code, err := h.sh.Shorten(bodyString)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidURL) {
-			http.Error(w, "invalid url", http.StatusBadRequest)
+			http.Error(w, service.ErrInvalidURL.Error(), http.StatusBadRequest)
 			return
 		}
 		log.Printf("error shortening url: %v", err)

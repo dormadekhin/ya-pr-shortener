@@ -72,7 +72,7 @@ func TestHandler_Expand(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := NewHandler(&fakeExpandShortener{url: tt.fields.url, code: tt.fields.code}, host)
+			handler := NewHandler(&fakeExpandShortener{url: tt.fields.url, code: tt.fields.code}, testBaseURL)
 			request := httptest.NewRequest(http.MethodGet, "/"+tt.code, nil)
 			request.SetPathValue(ExpandPathParam, tt.code)
 			w := httptest.NewRecorder()

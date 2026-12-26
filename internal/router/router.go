@@ -13,6 +13,7 @@ const maxCreateBodySize = 8192
 
 type Handler interface {
 	Create(http.ResponseWriter, *http.Request)
+	CreateAPI(http.ResponseWriter, *http.Request)
 	Expand(http.ResponseWriter, *http.Request)
 	Fallback(http.ResponseWriter, *http.Request)
 }
@@ -34,6 +35,11 @@ func NewDispatcher(h Handler) *Dispatcher {
 
 func (d *Dispatcher) MountHandlers(logger Logger) {
 	d.Mux.Use(withLogging(logger))
+
+	d.Mux.
+		With(allowContentType("application/json")).
+		With(limitBodySize(maxCreateBodySize)).
+		Post("/api/shorten", d.handler.CreateAPI)
 
 	d.Mux.
 		With(allowContentType("text/plain")).

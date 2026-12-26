@@ -12,7 +12,7 @@ import (
 )
 
 func TestHandler_Fallback(t *testing.T) {
-	h := NewHandler(nil, host)
+	h := NewHandler(nil, testBaseURL)
 	request := httptest.NewRequest(http.MethodPost, "/unknown/path", nil)
 	w := httptest.NewRecorder()
 	h.Fallback(w, request)

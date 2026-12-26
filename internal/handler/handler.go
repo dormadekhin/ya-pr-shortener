@@ -1,9 +1,12 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
+
+var errReadBody = errors.New("failed to read/parse body")
 
 const ExpandPathParam = "id"
 

@@ -19,6 +19,10 @@ func (f *fakeRouterHandler) Create(w http.ResponseWriter, _ *http.Request) {
 	w.Write([]byte("Create"))
 }
 
+func (f *fakeRouterHandler) CreateAPI(w http.ResponseWriter, _ *http.Request) {
+	w.Write([]byte(`{method:"Create"}`))
+}
+
 func (f *fakeRouterHandler) Expand(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue(handler.ExpandPathParam)
 	w.Write([]byte("Expand " + id))
@@ -125,6 +129,29 @@ func TestRouter(t *testing.T) {
 				request: "/",
 			},
 			want: "Fallback",
+		},
+		{
+			name: "POST To CreateAPI",
+			send: send{
+				method:  http.MethodPost,
+				request: "/api/shorten",
+				headers: map[string]string{
+					"Content-Type": "application/json",
+				},
+			},
+			want: `{method:"Create"}`,
+		},
+		{
+			name: "POST to CreateAPI middleware text/plain",
+			send: send{
+				method:  http.MethodPost,
+				request: "/api/shorten",
+				headers: map[string]string{
+					"Content-Type": "text/plain",
+				},
+			},
+			want: "Only application/json requests are allowed!\n",
+			code: http.StatusBadRequest,
 		},
 	}
 	for _, tt := range tests {
