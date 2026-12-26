@@ -1,12 +1,14 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
 
+var errReadBody = errors.New("failed to read/parse body")
+
 const ExpandPathParam = "id"
-const maxCreateBodySize = 8192
 
 type Shortener interface {
 	Shorten(string) (string, error)

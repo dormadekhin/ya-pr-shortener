@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRouter_Middleware(t *testing.T) {
+func TestRouter_ContentType(t *testing.T) {
 	tests := []struct {
 		name        string
 		allowedType string
