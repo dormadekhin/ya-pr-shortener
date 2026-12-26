@@ -6,6 +6,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+const testBaseURL = "http://localhost:8080"
+
+type stubCreateShortener struct {
+	code string
+	err  error
+}
+
+func (s *stubCreateShortener) Shorten(_ string) (string, error) {
+	return s.code, s.err
+}
+
+func (s *stubCreateShortener) GetURL(_ string) (string, bool) {
+	return "", true
+}
+
 func TestHandler_FormatURL(t *testing.T) {
 	tests := []struct {
 		name    string
