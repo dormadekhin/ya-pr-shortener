@@ -31,14 +31,17 @@ func run() error {
 	if err := conf.Init(os.Args[1:], os.Getenv); err != nil {
 		return fmt.Errorf("invalid config: %w", err)
 	}
-	store := repository.NewStore()
+	store, err := repository.NewStore(conf.FileStoragePath)
+	if err != nil {
+		return fmt.Errorf("init file storage: %w", err)
+	}
 	shortener := service.NewShortener(store)
 	routerHandler := handler.NewHandler(shortener, conf.BaseURL)
 	d := router.NewDispatcher(routerHandler)
 	d.MountHandlers(lg)
-	err := http.ListenAndServe(conf.ServerAddress, d.Mux)
+	err = http.ListenAndServe(conf.ServerAddress, d.Mux)
 	if err != nil {
-		err = fmt.Errorf("server error: %w", err)
+		err = fmt.Errorf("listen and serve: %w", err)
 	}
 	return err
 }

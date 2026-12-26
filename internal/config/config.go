@@ -14,11 +14,13 @@ var (
 	errInvalidHost            = errors.New("host is required")
 	errInvalidPath            = errors.New("path must be empty or /")
 	errInvalidQuery           = errors.New("query must be empty")
+	errEmptyFlagStoragePath   = errors.New("flag -f must not be empty")
 )
 
 type Conf struct {
-	BaseURL       string
-	ServerAddress string
+	BaseURL         string
+	ServerAddress   string
+	FileStoragePath string
 }
 
 func (conf *Conf) Init(args []string, getEnv func(string) string) error {
@@ -26,6 +28,7 @@ func (conf *Conf) Init(args []string, getEnv func(string) string) error {
 
 	flags.StringVar(&conf.ServerAddress, "a", "localhost:8080", "address to run HTTP server on (e.g. localhost:8888), overridden by env SERVER_ADDRESS")
 	flags.StringVar(&conf.BaseURL, "b", "http://localhost:8080", "base URL of resulting short links (e.g. http://localhost:8000), overridden by env BASE_URL")
+	flags.StringVar(&conf.FileStoragePath, "f", "./shorten_data.json", "file to save shorten url with codes (e.g. ./file.json), overridden by env FILE_STORAGE_PATH")
 
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -34,15 +37,26 @@ func (conf *Conf) Init(args []string, getEnv func(string) string) error {
 	if serverAddress := getEnv("SERVER_ADDRESS"); serverAddress != "" {
 		conf.ServerAddress = serverAddress
 	}
+
 	if baseURL := getEnv("BASE_URL"); baseURL != "" {
 		conf.BaseURL = baseURL
 	}
 	if err := validateBaseURL(conf.BaseURL); err != nil {
 		return fmt.Errorf("invalid base url %q: %w", conf.BaseURL, err)
 	}
+
+	if fileStoragePath := getEnv("FILE_STORAGE_PATH"); fileStoragePath != "" {
+		conf.FileStoragePath = fileStoragePath
+	}
+
 	if conf.ServerAddress == "" {
 		return errEmptyFlagServerAddress
 	}
+
+	if conf.FileStoragePath == "" {
+		return errEmptyFlagStoragePath
+	}
+
 	return nil
 }
 

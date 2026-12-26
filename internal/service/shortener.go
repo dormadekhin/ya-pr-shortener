@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"shortener/internal/model"
 )
 
@@ -12,7 +13,7 @@ const codeLength = 8
 const maxAttempts = 5
 
 type Store interface {
-	Add(link model.Link) (string, bool)
+	Add(link model.Link) (string, bool, error)
 	Get(code string) (string, bool)
 }
 
@@ -31,9 +32,12 @@ func (s *Shortener) Shorten(href string) (string, error) {
 	for range maxAttempts {
 		newCode, err := generateCode(codeLength)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("generate code: %w", err)
 		}
-		code, ok := s.st.Add(model.Link{Code: newCode, Href: href})
+		code, ok, err := s.st.Add(model.Link{Code: newCode, Href: href})
+		if err != nil {
+			return "", fmt.Errorf("add link: %w", err)
+		}
 		if ok {
 			return code, nil
 		}

@@ -9,40 +9,49 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func wantWith(change func(c *Conf)) Conf {
+	c := Conf{
+		BaseURL:         "http://localhost:8080",
+		ServerAddress:   "localhost:8080",
+		FileStoragePath: "./shorten_data.json",
+	}
+	if change != nil {
+		change(&c)
+	}
+	return c
+}
+
 func TestConf_Init(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		want        Conf
+		withWant    func(c *Conf)
 		commandLine string
 		wantError   bool
 		env         map[string]string
 	}{
 		{
-			name: "default flags",
-			want: Conf{
-				BaseURL:       "http://localhost:8080",
-				ServerAddress: "localhost:8080",
-			},
+			name:        "default flags",
+			withWant:    nil,
 			commandLine: "",
 			env:         map[string]string{},
 			wantError:   false,
 		},
 		{
-			name: "correct flags a b",
-			want: Conf{
-				ServerAddress: "localhost:8081",
-				BaseURL:       "http://localhost:8081",
+			name: "correct flags a b f",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8081"
+				c.ServerAddress = "localhost:8081"
+				c.FileStoragePath = "./my_data.json"
 			},
-			commandLine: "-a localhost:8081 -b http://localhost:8081",
+			commandLine: "-a localhost:8081 -b http://localhost:8081 -f ./my_data.json",
 			env:         map[string]string{},
 			wantError:   false,
 		},
 		{
 			name: "correct flag a",
-			want: Conf{
-				ServerAddress: "localhost:8081",
-				BaseURL:       "http://localhost:8080",
+			withWant: func(c *Conf) {
+				c.ServerAddress = "localhost:8081"
 			},
 			commandLine: "-a localhost:8081",
 			env:         map[string]string{},
@@ -50,11 +59,19 @@ func TestConf_Init(t *testing.T) {
 		},
 		{
 			name: "correct flag b",
-			want: Conf{
-				ServerAddress: "localhost:8080",
-				BaseURL:       "http://localhost:8081",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8081"
 			},
 			commandLine: "-b http://localhost:8081",
+			env:         map[string]string{},
+			wantError:   false,
+		},
+		{
+			name: "correct flag f",
+			withWant: func(c *Conf) {
+				c.FileStoragePath = "./current_data.json"
+			},
+			commandLine: "-f ./current_data.json",
 			env:         map[string]string{},
 			wantError:   false,
 		},
@@ -65,14 +82,16 @@ func TestConf_Init(t *testing.T) {
 			wantError:   true,
 		},
 		{
-			name: "env server address and base url",
+			name: "env server address, base url and file path",
 			env: map[string]string{
-				"BASE_URL":       "http://localhost:8181",
-				"SERVER_ADDRESS": "localhost:8282",
+				"BASE_URL":          "http://localhost:8181",
+				"SERVER_ADDRESS":    "localhost:8282",
+				"FILE_STORAGE_PATH": "./new_data.json",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8181",
-				ServerAddress: "localhost:8282",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8181"
+				c.ServerAddress = "localhost:8282"
+				c.FileStoragePath = "./new_data.json"
 			},
 		},
 		{
@@ -80,9 +99,8 @@ func TestConf_Init(t *testing.T) {
 			env: map[string]string{
 				"SERVER_ADDRESS": "localhost:8282",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8080",
-				ServerAddress: "localhost:8282",
+			withWant: func(c *Conf) {
+				c.ServerAddress = "localhost:8282"
 			},
 		},
 		{
@@ -91,9 +109,8 @@ func TestConf_Init(t *testing.T) {
 			env: map[string]string{
 				"SERVER_ADDRESS": "localhost:8282",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8080",
-				ServerAddress: "localhost:8282",
+			withWant: func(c *Conf) {
+				c.ServerAddress = "localhost:8282"
 			},
 		},
 		{
@@ -102,9 +119,8 @@ func TestConf_Init(t *testing.T) {
 			env: map[string]string{
 				"BASE_URL": "http://localhost:8484",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8484",
-				ServerAddress: "localhost:8080",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8484"
 			},
 		},
 		{
@@ -113,21 +129,23 @@ func TestConf_Init(t *testing.T) {
 			env: map[string]string{
 				"BASE_URL": "http://localhost:8484",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8484",
-				ServerAddress: "localhost:8585",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8484"
+				c.ServerAddress = "localhost:8585"
 			},
 		},
 		{
 			name:        "empty env with flags",
-			commandLine: "-a localhost:8585 -b http://localhost:8585",
+			commandLine: "-a localhost:8585 -b http://localhost:8585 -f ./links.json",
 			env: map[string]string{
-				"BASE_URL":       "",
-				"SERVER_ADDRESS": "",
+				"BASE_URL":          "",
+				"SERVER_ADDRESS":    "",
+				"FILE_STORAGE_PATH": "",
 			},
-			want: Conf{
-				BaseURL:       "http://localhost:8585",
-				ServerAddress: "localhost:8585",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8585"
+				c.ServerAddress = "localhost:8585"
+				c.FileStoragePath = "./links.json"
 			},
 		},
 		{
@@ -137,15 +155,17 @@ func TestConf_Init(t *testing.T) {
 		},
 		{
 			name:        "priority env",
-			commandLine: "-a localhost:8585 -b http://localhost:8585",
+			commandLine: "-a localhost:8585 -b http://localhost:8585 -f ./links.json",
 			env: map[string]string{
-				"BASE_URL":       "http://localhost:8686",
-				"SERVER_ADDRESS": "localhost:8686",
+				"BASE_URL":          "http://localhost:8686",
+				"SERVER_ADDRESS":    "localhost:8686",
+				"FILE_STORAGE_PATH": "./new_data.json",
 			},
 			wantError: false,
-			want: Conf{
-				BaseURL:       "http://localhost:8686",
-				ServerAddress: "localhost:8686",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8686"
+				c.ServerAddress = "localhost:8686"
+				c.FileStoragePath = "./new_data.json"
 			},
 		},
 		{
@@ -155,9 +175,8 @@ func TestConf_Init(t *testing.T) {
 				"BASE_URL": "http://localhost:8686",
 			},
 			wantError: false,
-			want: Conf{
-				BaseURL:       "http://localhost:8686",
-				ServerAddress: "localhost:8080",
+			withWant: func(c *Conf) {
+				c.BaseURL = "http://localhost:8686"
 			},
 		},
 		{
@@ -179,7 +198,8 @@ func TestConf_Init(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, &tt.want, conf)
+			want := wantWith(tt.withWant)
+			assert.Equal(t, &want, conf)
 		})
 	}
 }
@@ -262,4 +282,12 @@ func TestConf_Init_EmptyServerAddress(t *testing.T) {
 		return ""
 	})
 	require.ErrorIs(t, err, errEmptyFlagServerAddress)
+}
+
+func TestConf_Init_EmptyStoragePath(t *testing.T) {
+	conf := &Conf{}
+	err := conf.Init([]string{"-f", ""}, func(_ string) string {
+		return ""
+	})
+	require.ErrorIs(t, err, errEmptyFlagStoragePath)
 }

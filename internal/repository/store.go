@@ -7,31 +7,47 @@ import (
 
 type Store struct {
 	mu          sync.RWMutex
+	storage     *fileStorage
 	linksByCode map[string]model.Link
 	codesByURL  map[string]string
 }
 
-func NewStore() *Store {
-	return &Store{
+func NewStore(filename string) (*Store, error) {
+	st := &Store{
 		linksByCode: make(map[string]model.Link),
 		codesByURL:  make(map[string]string),
 	}
+	fs := newFileStorage(filename)
+	links, err := fs.load()
+	if err != nil {
+		return nil, err
+	}
+	st.storage = fs
+	for _, link := range links {
+		st.linksByCode[link.Code] = link
+		st.codesByURL[link.Href] = link.Code
+	}
+	return st, nil
 }
 
-func (st *Store) Add(link model.Link) (string, bool) {
+func (st *Store) Add(link model.Link) (string, bool, error) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
-	savedCode, hasCode := st.codesByURL[link.Href]
-	if hasCode {
-		return savedCode, true
+	savedCode, urlExists := st.codesByURL[link.Href]
+	if urlExists {
+		return savedCode, true, nil
 	}
-	_, hasLink := st.linksByCode[link.Code]
-	if hasLink {
-		return "", false
+	_, codeTaken := st.linksByCode[link.Code]
+	if codeTaken {
+		return "", false, nil
+	}
+	err := st.storage.save(link)
+	if err != nil {
+		return "", false, err
 	}
 	st.linksByCode[link.Code] = link
 	st.codesByURL[link.Href] = link.Code
-	return link.Code, true
+	return link.Code, true, nil
 }
 
 func (st *Store) Get(code string) (string, bool) {
