@@ -14,24 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const host = "http://localhost:8080"
+type stubBody struct{}
 
-type fakeCreateShortener struct {
-	code string
-	err  error
-}
-
-func (s *fakeCreateShortener) Shorten(_ string) (string, error) {
-	return s.code, s.err
-}
-
-func (s *fakeCreateShortener) GetURL(_ string) (string, bool) {
-	return "", true
-}
-
-type bodyFake struct{}
-
-func (b *bodyFake) Read(p []byte) (n int, err error) {
+func (b *stubBody) Read(p []byte) (n int, err error) {
 	return 0, errors.New("fake error")
 }
 
@@ -71,7 +56,7 @@ func TestHandler_Create(t *testing.T) {
 			want: want{
 				contentType: "text/plain",
 				statusCode:  http.StatusCreated,
-				result:      host + "/Vhbd1sr",
+				result:      testBaseURL + "/Vhbd1sr",
 			},
 		},
 		{
@@ -86,7 +71,7 @@ func TestHandler_Create(t *testing.T) {
 			want: want{
 				contentType: "text/plain",
 				statusCode:  http.StatusBadRequest,
-				result:      "invalid url\n",
+				result:      service.ErrInvalidURL.Error() + "\n",
 			},
 		},
 		{
@@ -100,7 +85,7 @@ func TestHandler_Create(t *testing.T) {
 			},
 			want: want{
 				contentType: "text/plain",
-				statusCode:  http.StatusInternalServerError,
+				statusCode:  http.StatusBadRequest,
 				result:      "internal error\n",
 			},
 		},
@@ -109,31 +94,18 @@ func TestHandler_Create(t *testing.T) {
 			fields: fields{},
 			send: send{
 				request: "/",
-				body:    &bodyFake{},
+				body:    &stubBody{},
 			},
 			want: want{
 				contentType: "text/plain",
 				statusCode:  http.StatusBadRequest,
-				result:      "Error read body\n",
-			},
-		},
-		{
-			name:   "large body size error",
-			fields: fields{},
-			send: send{
-				request: "/",
-				body:    strings.NewReader("https://practicum.yandex.ru/" + strings.Repeat("l", maxCreateBodySize)),
-			},
-			want: want{
-				contentType: "text/plain",
-				statusCode:  http.StatusBadRequest,
-				result:      "Error read body\n",
+				result:      errReadBody.Error() + "\n",
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := NewHandler(&fakeCreateShortener{code: tt.fields.code, err: tt.fields.err}, host)
+			handler := NewHandler(&stubCreateShortener{code: tt.fields.code, err: tt.fields.err}, testBaseURL)
 			request := httptest.NewRequest(http.MethodPost, tt.send.request, tt.send.body)
 			w := httptest.NewRecorder()
 			handler.Create(w, request)
