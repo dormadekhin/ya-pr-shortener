@@ -36,6 +36,8 @@ func NewDispatcher(h Handler) *Dispatcher {
 func (d *Dispatcher) MountHandlers(logger Logger) {
 	d.Mux.Use(withLogging(logger))
 
+	d.Mux.Use(withGzip)
+
 	d.Mux.
 		With(allowContentType("application/json")).
 		With(limitBodySize(maxCreateBodySize)).
